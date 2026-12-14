@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จองคิวทันตกรรม</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f5f9;font-family:system-ui,-apple-system,'Noto Sans Thai',sans-serif;color:#0f172a}
+  .box{text-align:center;padding:24px}
+  .sp{width:44px;height:44px;margin:0 auto 14px;border:4px solid #ecfeff;border-top-color:#0e7490;border-radius:50%;animation:s .8s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  a.btn{display:inline-block;margin-top:14px;padding:12px 20px;background:#0e7490;color:#fff;border-radius:10px;text-decoration:none;font-weight:600}
+  #err{color:#b91c1c;font-size:14px;margin-top:8px;word-break:break-word}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="sp" id="sp"></div>
+  <p id="msg">กำลังเชื่อมต่อบัญชี LINE...</p>
+  <div id="err"></div>
+  <a class="btn" id="alt" style="display:none">เปิดระบบจองคิว (ไม่เชื่อม LINE)</a>
+</div>
+<script>
+/* ===== ตั้งค่า 2 ค่านี้ (แก้เฉพาะข้อความในเครื่องหมายคำพูด) ===== */
+var LIFF_ID = '2013173912-zZjxn05u';
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbwJBYaHF5nD_eW24OPr5_XMSbaSXbaxlxNZh5oWbiGNH2BZ4bDT0cuax95Xcs-g6X2gUA/exec';
+/* =============================================================== */
+
+// อ่านว่าจะไปหน้าไหน (book / my / admin) ก่อนที่ LIFF จะแก้ URL
+function pageOf() {
+  var q = new URLSearchParams(location.search), p = '';
+  var st = q.get('liff.state');
+  if (st) p = new URLSearchParams(st.replace(/^\?/, '')).get('page') || '';
+  if (!p) p = q.get('page') || '';
+  p = p.replace(/[^a-z]/g, '');
+  return ['book', 'my', 'admin'].indexOf(p) >= 0 ? p : 'book';
+}
+var PAGE = pageOf();
+
+function target(token) {
+  return GAS_URL + '?page=' + PAGE + (token ? '&lt=' + encodeURIComponent(token) : '');
+}
+function fail(text) {
+  document.getElementById('sp').style.display = 'none';
+  document.getElementById('msg').textContent = 'เชื่อมต่อ LINE ไม่สำเร็จ';
+  document.getElementById('err').textContent = text || '';
+  var a = document.getElementById('alt');
+  a.href = target('');
+  a.style.display = 'inline-block';
+}
+
+setTimeout(function() { fail('ใช้เวลานานผิดปกติ'); }, 20000);
+
+liff.init({ liffId: LIFF_ID }).then(function() {
+  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+  var token = liff.getAccessToken();
+  if (!token) return fail('ไม่ได้รับ token จาก LINE');
+  location.replace(target(token));
+}).catch(function(e) { fail((e && (e.code || e.message)) || String(e)); });
+</script>
+</body>
+</html>
